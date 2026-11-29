@@ -1,14 +1,23 @@
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { Crown, Hand, Heart, HeartHandshake, Laugh, Music, ShieldAlert, Smile, Trophy } from "lucide-react";
 import { characterSvg, logoSvg, svgUrl, type CharId } from "@/lib/art";
 import { cn } from "@/lib/utils";
 import { EMOTES } from "@/lib/emotes";
+import rajaPoster from "@/assets/raja-iblis.webp.asset.json";
 
 /** Inline SVG so eyes can blink and limbs can play emote animations. */
 export function CharImg({ id, className, emote, style, walking }: { id: CharId; className?: string; emote?: string | null; style?: React.CSSProperties; walking?: boolean }) {
   const html = useMemo(() => characterSvg(id).replace("<svg ", '<svg style="height:100%;width:auto;display:block;overflow:visible" '), [id]);
   const delay = useMemo(() => `${-(Math.random() * 4).toFixed(2)}s`, []);
-  if (id === "raja_iblis") return <img src={`${import.meta.env.BASE_URL}models/raja-iblis.webp`} alt="Raja Iblis" className={cn("inline-block select-none object-contain", className)} style={style} draggable={false} />;
+  const [posterFailed, setPosterFailed] = useState(false);
+  if (id === "raja_iblis") return posterFailed ? (
+    <svg viewBox="0 0 100 140" role="img" aria-label="Raja Iblis" className={cn("inline-block select-none text-gold", className)} style={style}>
+      <path d="M32 34 Q14 10 24 4 L30 22 L40 30 M68 34 Q86 10 76 4 L70 22 L60 30" fill="currentColor" />
+      <path d="M36 30 Q50 23 64 30 L66 51 L58 59 H42 L34 51Z M30 58 L70 58 L77 85 L64 102 L62 132 H51 L50 103 L49 132 H38 L36 102 L23 85Z" fill="currentColor" />
+      <path d="M30 58 L18 69 L13 99 L23 102 L32 76 M70 58 L82 69 L87 99 L77 102 L68 76" fill="currentColor" />
+      <path d="M41 41 H46 M54 41 H59 M43 49 H57 M39 70 L50 83 L61 70 M50 61 V96" stroke="var(--background)" strokeWidth="3" fill="none" />
+    </svg>
+  ) : <img src={rajaPoster.url} alt="Raja Iblis" onError={() => setPosterFailed(true)} className={cn("inline-block select-none object-contain", className)} style={style} draggable={false} />;
   return (
     <div className={cn("hm-char relative inline-block select-none", emote && `hm-emote-${emote}`, walking && "hm-walk", className)} style={{ ...style, ["--blink-delay" as string]: delay }} role="img" aria-label={id}>
       <div className="h-full" dangerouslySetInnerHTML={{ __html: html }} />

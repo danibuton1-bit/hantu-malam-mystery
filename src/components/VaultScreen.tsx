@@ -18,15 +18,20 @@ export function VaultScreen({ onClose }: { onClose: () => void }) {
   const [slot, setSlot] = useState(0);
   const [preview, setPreview] = useState<string | null>(null);
   const [msg, setMsg] = useState("");
+  const [saving, setSaving] = useState(false);
   const stats = useStats(account);
   if (!account) return null;
   const locked = (k: CharId) => isCharacterLocked(k, stats.koleksi);
 
   async function pickChar(k: CharId) {
-    if (!account || k === account.karakter_pilihan) return;
+    if (!account || saving || k === account.karakter_pilihan) return;
     if (locked(k)) { setMsg(k === "raja_iblis" ? "Klaim Raja Iblis gratis melalui Pesan Masuk." : `${CHARACTERS[k].nama} terkunci. Dapatkan di Putaran Pusaka.`); return; }
-    try { await saveKarakter(account, k); setAccount({ ...account, karakter_pilihan: k }); setMsg("Kostum dipakai."); }
-    catch { setMsg("Gagal menyimpan, coba lagi."); }
+    const previous = account;
+    setSaving(true);
+    setAccount({ ...account, karakter_pilihan: k });
+    try { const saved = await saveKarakter(previous, k); setAccount(saved); setMsg("Kostum dipakai."); }
+    catch { setAccount(previous); setMsg("Gagal menyimpan, coba lagi."); }
+    finally { setSaving(false); }
   }
   function pickEmote(id: string) {
     const next = equip(slots, slot, id); setS(next); setSlots(next); setSlot((slot + 1) % SLOT_COUNT);
@@ -48,7 +53,7 @@ export function VaultScreen({ onClose }: { onClose: () => void }) {
         {tab === "kostum" ? (
           <div className="grid grid-cols-1 gap-2 md:grid-cols-2">
             {(Object.keys(CHARACTERS) as CharId[]).map((k) => (
-              <Button variant="ghost" key={k} onClick={() => void pickChar(k)} className={`flex h-auto flex-col items-center rounded-lg border p-2 ${account.karakter_pilihan === k ? "border-gold bg-gold/10" : "border-border"}`}>
+              <Button variant="ghost" key={k} disabled={saving} onClick={() => void pickChar(k)} className={`flex h-auto flex-col items-center rounded-lg border p-2 ${account.karakter_pilihan === k ? "border-gold bg-gold/10" : "border-border"}`}>
                 <CharImg id={k} className={`h-20 ${locked(k) ? "opacity-40 grayscale" : ""}`} /><span className="mt-1 text-xs font-bold">{CHARACTERS[k].nama}</span>
                 {account.karakter_pilihan === k ? <span className="text-[9px] text-gold">DIPAKAI</span> : locked(k) ? <span className="text-[9px] text-muted-foreground">{k === "raja_iblis" ? "KLAIM DI PESAN MASUK" : "TERKUNCI · Pusaka"}</span> : (PRIZE_CHARS.includes(k) || k === "raja_iblis") ? <span className="text-[9px] text-primary">PAKAI</span> : null}
               </Button>

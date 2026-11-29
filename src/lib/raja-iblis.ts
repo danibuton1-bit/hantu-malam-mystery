@@ -4,6 +4,7 @@ import { MeshoptDecoder } from "three/examples/jsm/libs/meshopt_decoder.module.j
 import { clone } from "three/examples/jsm/utils/SkeletonUtils.js";
 import type { GLTF } from "three/examples/jsm/loaders/GLTFLoader.js";
 import type { Avatar } from "./avatar3d";
+import { createRajaEmoteLayer } from "./raja-emotes";
 
 const MODEL_URL = `${import.meta.env.BASE_URL}models/raja-iblis.glb`;
 let cached: Promise<GLTF> | null = null;
@@ -34,6 +35,7 @@ export function buildRajaIblis(): Avatar {
   root.userData["loading"] = true;
   let mixer: THREE.AnimationMixer | null = null;
   let model: THREE.Object3D | null = null;
+  let emoteLayer: ReturnType<typeof createRajaEmoteLayer> | null = null;
   let disposed = false;
   const materials: THREE.Material[] = [];
   const geometries: THREE.BufferGeometry[] = [];
@@ -52,6 +54,8 @@ export function buildRajaIblis(): Avatar {
     mixer = new THREE.AnimationMixer(model);
     // The source ships one combined clip, not separately named idle/run/emote clips.
     for (const clip of gltf.animations) mixer.clipAction(clip).setLoop(THREE.LoopRepeat, Infinity).play();
+    mixer.update(0);
+    emoteLayer = createRajaEmoteLayer(model);
     root.userData["loading"] = false;
     root.userData["ready"] = true;
   }).catch((error: unknown) => {
@@ -62,7 +66,13 @@ export function buildRajaIblis(): Avatar {
   });
   return {
     root, ready,
-    update({ dt, moving }) { if (mixer) { mixer.timeScale = moving ? 1.35 : 1; mixer.update(dt); } },
+    update({ dt, t, moving, emote }) {
+      if (!mixer) return;
+      emoteLayer?.restore();
+      mixer.timeScale = moving ? 1.35 : 1;
+      mixer.update(dt);
+      emoteLayer?.apply(emote, t, dt);
+    },
     dispose() {
       disposed = true;
       mixer?.stopAllAction();

@@ -76,27 +76,29 @@ function Lobby() {
   const [err, setErr] = useState("");
   const [now, setNow] = useState(() => Date.now());
   const [squadTick, setSquadTick] = useState(0);
+  const accountId = account?.id;
+  const accountKode = account?.kode_id;
 
   useEffect(() => { if (ready && !account) void nav({ to: "/" }); }, [ready, account, nav]);
   useEffect(() => { const f = () => setSquadTick((x) => x + 1); window.addEventListener(SQUAD_EVENT, f); return () => window.removeEventListener(SQUAD_EVENT, f); }, []);
 
   // resolve which squad I'm in (remembered, invited, or a fresh one where I'm captain)
   useEffect(() => {
-    if (!account) return;
+    if (!accountId || !accountKode) return;
     let alive = true;
     void (async () => {
       let c = getSquad();
       if (c) {
-        const { data: res, error } = await supabase.rpc("join_squad_room", { p_id: account.id, p_kode: account.kode_id, p_code: c });
+        const { data: res, error } = await supabase.rpc("join_squad_room", { p_id: accountId, p_kode: accountKode, p_code: c });
         if (error || res !== "ok") {
           if (res === "full") setErr("Squad teman penuh atau sedang bermain.");
           c = null;
         }
       }
       if (!c) {
-        c = await createSquad(account.id, account.kode_id);
+        c = await createSquad(accountId, accountKode);
         if (c) {
-          const { data: res, error } = await supabase.rpc("join_squad_room", { p_id: account.id, p_kode: account.kode_id, p_code: c });
+          const { data: res, error } = await supabase.rpc("join_squad_room", { p_id: accountId, p_kode: accountKode, p_code: c });
           if (error || res !== "ok") c = null;
         }
       }
@@ -105,7 +107,7 @@ function Lobby() {
       setCode(c);
     })();
     return () => { alive = false; };
-  }, [account, squadTick]);
+  }, [accountId, accountKode, squadTick]);
 
   const refresh = useCallback(async () => {
     if (!code) return;
@@ -143,6 +145,10 @@ function Lobby() {
   useEffect(() => { if (!vault) setSlotsS(getSlots()); }, [vault]);
   const myReady = useRef(false);
   const lobbyCh = useRef<RealtimeChannel | null>(null);
+  useEffect(() => {
+    if (!accountId || !account) return;
+    setPlayers((ps) => ps.map((p) => p.id === accountId ? { ...p, karakter: account.karakter_pilihan } : p));
+  }, [accountId, account?.karakter_pilihan]);
   const seen = useRef<Record<string, number>>({});
   const playersRef = useRef(players); playersRef.current = players;
   usePrimes(players.length ? players.map((p) => p.id) : account ? [account.id] : []);
@@ -155,8 +161,8 @@ function Lobby() {
   const playRef = useRef(playEmote); playRef.current = playEmote;
 
   useEffect(() => {
-    if (!account || !code) return;
-    const ch = supabase.channel(`room-lobby-${code}`, { config: { broadcast: { self: false }, presence: { key: account.id } } });
+    if (!accountId || !accountKode || !code) return;
+    const ch = supabase.channel(`room-lobby-${code}`, { config: { broadcast: { self: false }, presence: { key: accountId } } });
     ch.on("broadcast", { event: "emote" }, ({ payload }) => { const p = payload as { id: string; e: string }; playRef.current(p.id, p.e); });
     ch.on("presence", { event: "sync" }, () => {
       const st = ch.presenceState<{ ready: boolean }>();
@@ -169,13 +175,13 @@ function Lobby() {
       const t = Date.now();
       const st = lobbyCh.current?.presenceState() ?? {};
       for (const p of playersRef.current) {
-        if (p.id === account.id) continue;
+        if (p.id === accountId) continue;
         if (st[p.id]) { seen.current[p.id] = t; continue; }
-        if (isOffline(seen.current[p.id] ?? joinedAt, t)) { delete seen.current[p.id]; void supabase.rpc("kick_offline_player", { p_id: account.id, p_kode: account.kode_id, p_code: code, p_target_id: p.id }); }
+        if (isOffline(seen.current[p.id] ?? joinedAt, t)) { delete seen.current[p.id]; void supabase.rpc("kick_offline_player", { p_id: accountId, p_kode: accountKode, p_code: code, p_target_id: p.id }); }
       }
     }, 3000);
     return () => { clearInterval(hb); lobbyCh.current = null; void supabase.removeChannel(ch); };
-  }, [code, account]);
+  }, [code, accountId, accountKode]);
 
   function setReady(v: boolean) {
     myReady.current = v;
@@ -292,7 +298,7 @@ function Lobby() {
   const iAmReady = readyIds.has(account.id);
   const ghostWanted = players.filter((p) => p.pref === "ghost").length;
   const actors = (players.length ? players : [{ id: account.id, nama: account.nama, karakter: account.karakter_pilihan } as GamePlayer]).slice(0, 4)
-    .map((p, i) => ({ key: p.id, karakter: p.karakter, nama: vipName(p.id, p.nama), crown: i === 0 && players.length > 1, emote: emotes[p.id]?.e ?? null }));
+    .map((p, i) => ({ key: p.id, karakter: p.id === account.id ? account.karakter_pilihan : p.karakter, nama: vipName(p.id, p.nama), crown: i === 0 && players.length > 1, emote: emotes[p.id]?.e ?? null }));
 
   return (
     <main className="relative h-full min-h-full overflow-hidden bg-background">

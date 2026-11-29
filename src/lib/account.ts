@@ -75,8 +75,10 @@ export async function saveAvatar(p: Profile, data: string | null) {
   if (error) throw new Error(error.message);
 }
 export async function saveKarakter(p: Profile, k: CharId) {
-  const { error } = await supabase.rpc("set_karakter", { p_id: p.id, p_kode: p.kode_id, p_karakter: k });
+  const { data, error } = await supabase.rpc("set_karakter", { p_id: p.id, p_kode: p.kode_id, p_karakter: k });
   if (error) throw new Error(error.message);
+  if (!data) throw new Error("Pilihan karakter tidak tersimpan");
+  return data as unknown as Profile;
 }
 /** Shrink a picked photo to a small square JPEG data URL. */
 export function shrinkPhoto(file: File, size = 160): Promise<string> {

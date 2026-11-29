@@ -85,6 +85,13 @@
       "when": 1795936535121,
       "tag": "0011_sync_repo_migrations",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1795942355542,
+      "tag": "0012_sync_equipped_character_to_lobby",
+      "breakpoints": true
     }
   ]
 }

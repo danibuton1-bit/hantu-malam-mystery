@@ -1,5 +1,6 @@
 # Roadmap
-- [ ] Raja Iblis: repository-bound animated GLB, free lobby-mail claim, vault equip and visual verification
+- [x] Current request: Raja Iblis poster, instant lobby character synchronization, and skeletal emotes; verified with two players
+- [x] Raja Iblis: repository-bound animated GLB, free lobby-mail claim, vault equip and visual verification
 - [ ] Mark 23 GLB hunter weapon, seven-round unlimited ammunition, reload and multiplayer effects
 - [ ] Activate Aplay admin and gold profile
 - [ ] Three diamond character banners, separate tokens and redemption; coin frame spin
